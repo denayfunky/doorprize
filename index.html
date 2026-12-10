@@ -1,6 +1,65 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+  <script>async function previewImage(input, containerId, imgId, base64InputId) {
+  let file = input.files && input.files[0];
+  if (!file) return;
+
+  const placeholderId = base64InputId === 'stagePhotoBase64' ? 'stageUploadPlaceholder' : 'runnerUploadPlaceholder';
+  const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+
+  if (isHeic && typeof heic2any === 'function') {
+    try {
+      const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.8 });
+      const blobResult = Array.isArray(converted) ? converted[0] : converted;
+      file = new File([blobResult], file.name.replace(/\.(heic|heif)$/i, '.jpg'), { type: 'image/jpeg' });
+    } catch (e) {
+      // Lanjut ke fallback jika konversi HEIC gagal
+    }
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    const img = new Image();
+
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 900;
+      let width = img.width || 900;
+      let height = img.height || 600;
+
+      if (width > MAX_WIDTH) {
+        height *= MAX_WIDTH / width;
+        width = MAX_WIDTH;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const compressedBase64 = canvas.toDataURL('image/jpeg', 0.75);
+      document.getElementById(base64InputId).value = compressedBase64;
+      document.getElementById(imgId).src = compressedBase64;
+      document.getElementById(placeholderId).classList.add('hidden');
+      document.getElementById(containerId).classList.remove('hidden');
+    };
+
+    img.onerror = function() {
+      // Fallback untuk format yang tidak bisa digambar ke Canvas
+      document.getElementById(base64InputId).value = dataUrl;
+      document.getElementById(imgId).src = URL.createObjectURL(file);
+      document.getElementById(placeholderId).classList.add('hidden');
+      document.getElementById(containerId).classList.remove('hidden');
+    };
+
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Doorprize Tracker - Stage & Runner</title>
