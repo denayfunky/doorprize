@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doorprize Tracker - Stage & Runner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f7fb;
+      color: #1e293b;
+    }
+    .navy-primary {
+      background-color: #16365d;
+    }
+    .navy-primary-hover:hover {
+      background-color: #102846;
+    }
+    .navy-text {
+      color: #16365d;
+    }
+    .navy-border {
+      border-color: #16365d;
+    }
+    .tab-active {
+      background-color: #16365d;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(22, 54, 93, 0.2);
+    }
+    .tab-inactive {
+      background-color: #ffffff;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+    .tab-inactive:hover {
+      background-color: #f8fafc;
+      color: #16365d;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="navy-primary text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+          <i data-lucide="award" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">Doorprize Tracker</h1>
+          <p class="text-xs text-blue-200">Manajemen Pemenang Stage & Runner</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="syncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white/10 text-blue-100">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          Mode Lokal
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+    <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+      <button onclick="switchTab('stage')" id="tab-stage" class="tab-active py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="mic-2" class="w-4 h-4"></i>
+        <span>Mode Stage</span>
+      </button>
+      <button onclick="switchTab('runner')" id="tab-runner" class="tab-inactive py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="package-check" class="w-4 h-4"></i>
+        <span>Mode Runner</span>
+        <span id="pendingCountBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500 text-white font-bold">0</span>
+      </button>
+      <button onclick="switchTab('data')" id="tab-data" class="tab-inactive py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+        <i data-lucide="table" class="w-4 h-4"></i>
+        <span>Data Pemenang</span>
+      </button>
+    </div>
+
+    <!-- ================= MODE STAGE ================= -->
+    <section id="view-stage" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-7">
+        <div class="flex items-center gap-2.5 pb-4 mb-5 border-b border-slate-100">
+          <div class="w-8 h-8 rounded-lg bg-blue-50 navy-text flex items-center justify-center">
+            <i data-lucide="trophy" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-base navy-text">Input Pemenang di Panggung (Stage)</h2>
+            <p class="text-xs text-slate-500">Catat data pemenang undian dan unggah foto dokumentasi panggung</p>
+          </div>
+        </div>
+
+        <form id="stageForm" onsubmit="handleStageSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Undian <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                  <i data-lucide="hash" class="w-4 h-4"></i>
+                </span>
+                <input type="text" id="stageLotteryNo" required placeholder="Contoh: 0142"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#16365d]/20 focus:border-[#16365d]" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Tamu / Pemenang <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                </span>
+                <input type="text" id="stageGuestName" required placeholder="Masukkan nama lengkap tamu"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#16365d]/20 focus:border-[#16365d]" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hadiah Doorprize <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                <i data-lucide="gift" class="w-4 h-4"></i>
+              </span>
+              <input type="text" id="stagePrize" list="prizeSuggestions" required placeholder="Ketik atau pilih hadiah doorprize"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#16365d]/20 focus:border-[#16365d]" />
+              <datalist id="prizeSuggestions">
+                <option value="Smart TV 43 Inch">
+                <option value="Sepeda Lipat">
+                <option value="Logam Mulia 2 Gram">
+                <option value="Voucher Belanja Rp 1.000.000">
+                <option value="Air Fryer Digital">
+                <option value="Smartwatch">
+                <option value="TWS Earbuds">
+              </datalist>
+            </div>
+          </div>
+
+          <!-- Upload Foto Pemenang Stage -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Foto Pemenang di Stage <span class="text-red-500">*</span></label>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-[#16365d] transition bg-slate-50/70">
+              <input type="file" id="stagePhotoInput" accept="image/*" capture="environment" class="hidden" onchange="previewImage(this, 'stagePreviewContainer', 'stagePreviewImg', 'stagePhotoBase64')" />
+              <input type="hidden" id="stagePhotoBase64" />
+              
+              <div id="stageUploadPlaceholder" onclick="document.getElementById('stagePhotoInput').click()" class="cursor-pointer py-4 flex flex-col items-center">
+                <div class="w-12 h-12 rounded-full bg-blue-100 navy-text flex items-center justify-center mb-2">
+                  <i data-lucide="camera" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-semibold navy-text">Ambil Foto / Pilih Gambar</p>
+                <p class="text-xs text-slate-500 mt-0.5">Otomatis dikompresi sebelum disimpan ke Google Drive</p>
+              </div>
+
+              <div id="stagePreviewContainer" class="hidden relative">
+                <img id="stagePreviewImg" src="" alt="Preview Foto Pemenang" class="max-h-64 mx-auto rounded-lg shadow-sm object-contain" />
+                <button type="button" onclick="clearPhoto('stagePhotoInput', 'stagePreviewContainer', 'stageUploadPlaceholder', 'stagePhotoBase64')"
+                  class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  Hapus & Ambil Ulang
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" id="stageSubmitBtn" class="w-full navy-primary navy-primary-hover text-white font-semibold py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Simpan Pemenang</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= MODE RUNNER ================= -->
+    <section id="view-runner" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 navy-text flex items-center justify-center">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-base navy-text">Penyerahan Hadiah (Runner)</h2>
+              <p class="text-xs text-slate-500">Cari nama tamu, nomor undian, atau hadiah untuk konfirmasi pengambilan</p>
+            </div>
+          </div>
+          <button onclick="fetchWinnersFromSheet()" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            Refresh Data
+          </button>
+        </div>
+
+        <!-- Search Box -->
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input type="text" id="runnerSearchInput" oninput="renderRunnerList()" placeholder="Ketik Nama Tamu, No. Undian, atau Hadiah Doorprize..."
+            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#16365d]/20 focus:border-[#16365d]" />
+        </div>
+      </div>
+
+      <!-- Runner Cards List -->
+      <div id="runnerListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Diisi via JS -->
+      </div>
+    </section>
+
+    <!-- ================= DATA PEMENANG ================= -->
+    <section id="view-data" class="hidden space-y-5">
+      <!-- Stats Summary -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Pemenang</p>
+          <p id="statTotal" class="text-2xl font-extrabold navy-text mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Sudah Diambil</p>
+          <p id="statPicked" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Belum Diambil</p>
+          <p id="statPending" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Table Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-base navy-text">Rekap Data & Galeri Pemenang</h2>
+            <p class="text-xs text-slate-500">Daftar seluruh pemenang doorprize beserta bukti foto Stage & Runner</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="fetchWinnersFromSheet()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              Sinkronkan
+            </button>
+            <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl navy-primary text-white text-xs font-semibold hover:opacity-95">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">No. Undian</th>
+                <th class="py-3 px-4 font-semibold">Nama Pemenang</th>
+                <th class="py-3 px-4 font-semibold">Hadiah Doorprize</th>
+                <th class="py-3 px-4 font-semibold">Status</th>
+                <th class="py-3 px-4 font-semibold">Dokumentasi</th>
+              </tr>
+            </thead>
+            <tbody id="winnersTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Diisi via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MODAL KONFIRMASI RUNNER ================= -->
+  <div id="runnerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-base navy-text">Konfirmasi Pengambilan Hadiah</h3>
+        <button onclick="closeRunnerModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="runnerConfirmForm" onsubmit="handleRunnerConfirm(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="modalWinnerId" />
+        
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">Nomor Undian</span>
+            <span id="modalLotteryNo" class="text-xs font-bold navy-text bg-blue-100 px-2 py-0.5 rounded">#0000</span>
+          </div>
+          <p id="modalGuestName" class="font-bold text-base text-slate-800 pt-1">Nama Tamu</p>
+          <p id="modalPrizeName" class="text-xs font-medium text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="gift" class="w-3.5 h-3.5 navy-text"></i>
+            <span>Nama Hadiah</span>
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Foto Bukti Hadiah Sudah Diambil <span class="text-red-500">*</span></label>
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-[#16365d] transition bg-slate-50/70">
+            <input type="file" id="runnerPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="previewImage(this, 'runnerPreviewContainer', 'runnerPreviewImg', 'runnerPhotoBase64')" />
+            <input type="hidden" id="runnerPhotoBase64" />
+            
+            <div id="runnerUploadPlaceholder" onclick="document.getElementById('runnerPhotoInput').click()" class="cursor-pointer py-3 flex flex-col items-center">
+              <div class="w-10 h-10 rounded-full bg-blue-100 navy-text flex items-center justify-center mb-1.5">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+              </div>
+              <p class="text-xs font-semibold navy-text">Ambil Foto Serah Terima Hadiah</p>
+            </div>
+
+            <div id="runnerPreviewContainer" class="hidden">
+              <img id="runnerPreviewImg" src="" alt="Preview Bukti Runner" class="max-h-48 mx-auto rounded-lg shadow-sm object-contain" />
+              <button type="button" onclick="clearPhoto('runnerPhotoInput', 'runnerPreviewContainer', 'runnerUploadPlaceholder', 'runnerPhotoBase64')"
+                class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                Ganti Foto
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeRunnerModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="submit" id="runnerSubmitBtn" class="flex-1 py-2.5 px-4 rounded-xl navy-primary navy-primary-hover text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Konfirmasi Diambil</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL LIGHTBOX FOTO ================= -->
+  <div id="photoModal" class="fixed inset-0 bg-slate-900/80 z-50 hidden items-center justify-center p-4" onclick="closePhotoModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-100">
+        <h4 id="photoModalTitle" class="font-bold text-sm navy-text">Dokumentasi Foto</h4>
+        <button onclick="closePhotoModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <img id="photoModalImg" src="" alt="Foto Dokumentasi" class="w-full max-h-[70vh] object-contain rounded-xl bg-slate-100" />
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2">
+    <i data-lucide="info" class="w-4 h-4 text-blue-400"></i>
+    <span id="toastMsg">Pesan notifikasi</span>
+  </div>
+
+  <script>
+    // Konfigurasi URL Google Apps Script (tempel URL Web App deploy Anda di sini)
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxMa8Dp_KAyqHVBggC9hsEj5wmEjrCI35O6dnRpceduxRF9wRdrJPo7ip3uDVEnmqoH/exec;"
+
+    const STORAGE_KEY_DATA = 'doorprize_winners_data';
+    let winners = [];
+
+    // Sample default data for initial preview
+    const sampleWinners = [
+      {
+        id: 'DP-101',
+        lotteryNo: '0142',
+        name: 'Budi Santoso',
+        prize: 'Smart TV 43 Inch',
+        status: 'Belum Diambil',
+        stageTime: '20:15 WIB',
+        stagePhoto: 'https://placehold.co/600x400/16365d/ffffff?text=Foto+Stage+%230142',
+        runnerTime: '',
+        runnerPhoto: ''
+      },
+      {
+        id: 'DP-102',
+        lotteryNo: '0089',
+        name: 'Nadia Putri',
+        prize: 'Logam Mulia 2 Gram',
+        status: 'Sudah Diambil',
+        stageTime: '20:05 WIB',
+        stagePhoto: 'https://placehold.co/600x400/16365d/ffffff?text=Foto+Stage+%230089',
+        runnerTime: '20:22 WIB',
+        runnerPhoto: 'https://placehold.co/600x400/059669/ffffff?text=Bukti+Runner+%230089'
+      }
+    ];
+
+    // Initialize App
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      updateSyncBadge();
+      loadInitialData();
+    });
+
+    function updateSyncBadge() {
+      const badge = document.getElementById('syncBadge');
+      if (GAS_WEBAPP_URL) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Google Sheets Terhubung`;
+      } else {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Mode Lokal`;
+      }
+    }
+
+    async function loadInitialData() {
+      if (GAS_WEBAPP_URL) {
+        await fetchWinnersFromSheet();
+      } else {
+        const saved = localStorage.getItem(STORAGE_KEY_DATA);
+        winners = saved ? JSON.parse(saved) : [...sampleWinners];
+        saveLocalData();
+        refreshAllViews();
+      }
+    }
+
+    function saveLocalData() {
+      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(winners));
+    }
+
+    // Tab Navigation
+    function switchTab(tabName) {
+      ['stage', 'runner', 'data'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.remove('tab-active');
+        btn.classList.add('tab-inactive');
+      });
+
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('tab-inactive');
+      activeBtn.classList.add('tab-active');
+
+      if (tabName === 'runner') renderRunnerList();
+      if (tabName === 'data') renderWinnersTable();
+    }
+
+    // Image Compression & Preview
+    function previewImage(input, containerId, imgId, base64InputId) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 900;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.75);
+          document.getElementById(base64InputId).value = compressedBase64;
+          document.getElementById(imgId).src = compressedBase64;
+
+          const placeholderId = base64InputId === 'stagePhotoBase64' ? 'stageUploadPlaceholder' : 'runnerUploadPlaceholder';
+          document.getElementById(placeholderId).classList.add('hidden');
+          document.getElementById(containerId).classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto(inputId, containerId, placeholderId, base64InputId) {
+      document.getElementById(inputId).value = '';
+      document.getElementById(base64InputId).value = '';
+      document.getElementById(containerId).classList.add('hidden');
+      document.getElementById(placeholderId).classList.remove('hidden');
+    }
+
+    // Stage Form Submission
+    async function handleStageSubmit(e) {
+      e.preventDefault();
+      const lotteryNo = document.getElementById('stageLotteryNo').value.trim();
+      const name = document.getElementById('stageGuestName').value.trim();
+      const prize = document.getElementById('stagePrize').value.trim();
+      const stagePhoto = document.getElementById('stagePhotoBase64').value;
+
+      if (!stagePhoto) {
+        showToast('Harap ambil atau unggah foto pemenang terlebih dahulu!');
+        return;
+      }
+
+      const btn = document.getElementById('stageSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Menyimpan Data...</span>`;
+      lucide.createIcons();
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+
+      const newWinner = {
+        id: 'DP-' + Date.now(),
+        lotteryNo,
+        name,
+        prize,
+        status: 'Belum Diambil',
+        stageTime: timeStr,
+        stagePhoto,
+        runnerTime: '',
+        runnerPhoto: ''
+      };
+
+      if (GAS_WEBAPP_URL) {
+        try {
+          const response = await fetch(GAS_WEBAPP_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'addWinner', data: newWinner })
+          });
+          const res = await response.json();
+          if (res.status === 'success') {
+            if (res.photoUrl) newWinner.stagePhoto = res.photoUrl;
+            winners.unshift(newWinner);
+            showToast('Pemenang tersimpan ke Google Sheets & Drive!');
+          } else {
+            throw new Error(res.message || 'Gagal menyimpan ke server');
+          }
+        } catch (err) {
+          showToast('Error: ' + err.message);
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Pemenang</span>`;
+          lucide.createIcons();
+          return;
+        }
+      } else {
+        winners.unshift(newWinner);
+        saveLocalData();
+        showToast('Pemenang berhasil disimpan (Mode Lokal)!');
+      }
+
+      // Reset form
+      document.getElementById('stageForm').reset();
+      clearPhoto('stagePhotoInput', 'stagePreviewContainer', 'stageUploadPlaceholder', 'stagePhotoBase64');
+      
+      btn.disabled = false;
+      btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Pemenang</span>`;
+      lucide.createIcons();
+      refreshAllViews();
+    }
+
+    // Runner List Rendering
+    function renderRunnerList() {
+      const container = document.getElementById('runnerListContainer');
+      const query = document.getElementById('runnerSearchInput').value.toLowerCase().trim();
+
+      const filtered = winners.filter(w => {
+        return (
+          w.name.toLowerCase().includes(query) ||
+          w.lotteryNo.toLowerCase().includes(query) ||
+          w.prize.toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-600">Data pemenang tidak ditemukan</p>
+            <p class="text-xs text-slate-400 mt-1">Coba kata kunci pencarian lain (Nama, No. Undian, atau Hadiah)</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(w => {
+        const isPicked = w.status === 'Sudah Diambil';
+        return `
+          <div class="bg-white rounded-2xl border ${isPicked ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} p-4 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-50 navy-text border border-blue-100">
+                  #${escapeHtml(w.lotteryNo)}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isPicked ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                  ${escapeHtml(w.status)}
+                </span>
+              </div>
+              <h3 class="font-bold text-base text-slate-800">${escapeHtml(w.name)}</h3>
+              <p class="text-xs font-medium text-slate-600 mt-1 flex items-center gap-1.5">
+                <i data-lucide="gift" class="w-3.5 h-3.5 navy-text shrink-0"></i>
+                <span>${escapeHtml(w.prize)}</span>
+              </p>
+              <p class="text-[11px] text-slate-400 mt-2">Stage: ${escapeHtml(w.stageTime || '-')}${isPicked ? ` • Diambil: ${escapeHtml(w.runnerTime)}` : ''}</p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+              ${w.stagePhoto ? `
+                <button type="button" onclick="openPhotoModal('${escapeHtml(w.stagePhoto)}', 'Foto Stage - ${escapeHtml(w.name)}')"
+                  class="py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 flex items-center gap-1.5">
+                  <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                  Foto Stage
+                </button>
+              ` : ''}
+              
+              ${!isPicked ? `
+                <button type="button" onclick="openRunnerModal('${w.id}')"
+                  class="flex-1 py-2 px-3 rounded-xl navy-primary navy-primary-hover text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  Proses Pengambilan
+                </button>
+              ` : `
+                <button type="button" onclick="openPhotoModal('${escapeHtml(w.runnerPhoto)}', 'Bukti Pengambilan - ${escapeHtml(w.name)}')"
+                  class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                  Lihat Bukti Ambil
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // Runner Modal Controls
+    function openRunnerModal(winnerId) {
+      const winner = winners.find(w => w.id === winnerId);
+      if (!winner) return;
+
+      document.getElementById('modalWinnerId').value = winner.id;
+      document.getElementById('modalLotteryNo').textContent = '#' + winner.lotteryNo;
+      document.getElementById('modalGuestName').textContent = winner.name;
+      document.getElementById('modalPrizeName').querySelector('span').textContent = winner.prize;
+
+      clearPhoto('runnerPhotoInput', 'runnerPreviewContainer', 'runnerUploadPlaceholder', 'runnerPhotoBase64');
+      
+      const modal = document.getElementById('runnerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeRunnerModal() {
+      const modal = document.getElementById('runnerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleRunnerConfirm(e) {
+      e.preventDefault();
+      const id = document.getElementById('modalWinnerId').value;
+      const runnerPhoto = document.getElementById('runnerPhotoBase64').value;
+
+      if (!runnerPhoto) {
+        showToast('Harap ambil foto bukti penyerahan hadiah!');
+        return;
+      }
+
+      const winnerIndex = winners.findIndex(w => w.id === id);
+      if (winnerIndex === -1) return;
+
+      const btn = document.getElementById('runnerSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Menyimpan...</span>`;
+      lucide.createIcons();
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+
+      if (GAS_WEBAPP_URL) {
+        try {
+          const response = await fetch(GAS_WEBAPP_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'confirmPickup',
+              data: {
+                id,
+                lotteryNo: winners[winnerIndex].lotteryNo,
+                runnerTime: timeStr,
+                runnerPhoto
+              }
+            })
+          });
+          const res = await response.json();
+          if (res.status === 'success') {
+            winners[winnerIndex].status = 'Sudah Diambil';
+            winners[winnerIndex].runnerTime = timeStr;
+            winners[winnerIndex].runnerPhoto = res.photoUrl || runnerPhoto;
+            showToast('Status pengambilan diperbarui ke Google Sheets!');
+          } else {
+            throw new Error(res.message || 'Gagal memperbarui data');
+          }
+        } catch (err) {
+          showToast('Error: ' + err.message);
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i><span>Konfirmasi Diambil</span>`;
+          lucide.createIcons();
+          return;
+        }
+      } else {
+        winners[winnerIndex].status = 'Sudah Diambil';
+        winners[winnerIndex].runnerTime = timeStr;
+        winners[winnerIndex].runnerPhoto = runnerPhoto;
+        saveLocalData();
+        showToast('Hadiah dikonfirmasi sudah diambil!');
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i><span>Konfirmasi Diambil</span>`;
+      closeRunnerModal();
+      refreshAllViews();
+    }
+
+    // Data Table & Stats
+    function renderWinnersTable() {
+      const tbody = document.getElementById('winnersTableBody');
+      
+      if (winners.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada data pemenang tercatat</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = winners.map(w => {
+        const isPicked = w.status === 'Sudah Diambil';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 font-bold navy-text">#${escapeHtml(w.lotteryNo)}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-800">${escapeHtml(w.name)}</td>
+            <td class="py-3.5 px-4 text-slate-600">${escapeHtml(w.prize)}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${isPicked ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                ${escapeHtml(w.status)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-1.5">
+                ${w.stagePhoto ? `
+                  <button onclick="openPhotoModal('${escapeHtml(w.stagePhoto)}', 'Foto Stage - ${escapeHtml(w.name)}')"
+                    class="px-2.5 py-1 rounded-lg bg-blue-50 navy-text text-xs font-semibold hover:bg-blue-100">
+                    Stage
+                  </button>
+                ` : ''}
+                ${w.runnerPhoto ? `
+                  <button onclick="openPhotoModal('${escapeHtml(w.runnerPhoto)}', 'Foto Runner - ${escapeHtml(w.name)}')"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">
+                    Runner
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function refreshAllViews() {
+      const total = winners.length;
+      const picked = winners.filter(w => w.status === 'Sudah Diambil').length;
+      const pending = total - picked;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statPicked').textContent = picked;
+      document.getElementById('statPending').textContent = pending;
+      document.getElementById('pendingCountBadge').textContent = pending;
+
+      renderRunnerList();
+      renderWinnersTable();
+    }
+
+    // Fetch from Google Sheets
+    async function fetchWinnersFromSheet() {
+      if (!GAS_WEBAPP_URL) {
+        showToast('URL Apps Script belum diisi di kode. Menggunakan data lokal.');
+        return;
+      }
+      showToast('Menyinkronkan data dari Google Sheets...');
+      try {
+        const response = await fetch(`${GAS_WEBAPP_URL}?action=getWinners`);
+        const res = await response.json();
+        if (res.status === 'success' && Array.isArray(res.winners)) {
+          winners = res.winners;
+          refreshAllViews();
+          showToast('Data berhasil disinkronkan!');
+        }
+      } catch (err) {
+        showToast('Gagal mengambil data dari Apps Script.');
+      }
+    }
+
+    // Photo Lightbox
+    function openPhotoModal(src, title) {
+      document.getElementById('photoModalTitle').textContent = title;
+      document.getElementById('photoModalImg').src = src;
+      const modal = document.getElementById('photoModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhotoModal() {
+      const modal = document.getElementById('photoModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Export CSV
+    function exportCSV() {
+      if (winners.length === 0) {
+        showToast('Tidak ada data untuk diexport');
+        return;
+      }
+      const headers = ['No Undian', 'Nama Pemenang', 'Hadiah Doorprize', 'Status', 'Waktu Stage', 'Waktu Runner'];
+      const rows = winners.map(w => [
+        `"${w.lotteryNo}"`,
+        `"${w.name}"`,
+        `"${w.prize}"`,
+        `"${w.status}"`,
+        `"${w.stageTime || ''}"`,
+        `"${w.runnerTime || ''}"`
+      ]);
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `rekap_doorprize_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Helper: Toast & Escape HTML
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
